@@ -209,6 +209,36 @@ export default function SettingsForm({ initialConfig }: SettingsFormProps) {
         </div>
       </section>
 
+      {/* ── Pakasir ─────────────────────────────────────── */}
+      <section className="space-y-4">
+        <SectionTitle>💳 Pakasir</SectionTitle>
+
+        <div className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            id="pakasirSandbox"
+            checked={config.pakasir_sandbox === 'true'}
+            onChange={(e) => set('pakasir_sandbox', e.target.checked ? 'true' : 'false')}
+            className="w-4 h-4 mt-0.5 rounded border-zinc-300 text-amber-500 focus:ring-amber-400"
+          />
+          <div>
+            <label htmlFor="pakasirSandbox" className="text-sm font-medium text-zinc-700">Mode Sandbox (Testing)</label>
+            <SectionHint>
+              Aktifkan saat testing. Akan menggunakan{' '}
+              <code className="bg-zinc-100 px-1 rounded text-[11px]">PAKASIR_SANDBOX_MERCHANT_ID</code> &amp;{' '}
+              <code className="bg-zinc-100 px-1 rounded text-[11px]">PAKASIR_SANDBOX_API_KEY</code> dari .env
+              dan endpoint <code className="bg-zinc-100 px-1 rounded text-[11px]">sandbox.pakasir.com</code>.
+              Jika env sandbox belum diset, otomatis fallback ke kredensial production.
+            </SectionHint>
+            {config.pakasir_sandbox === 'true' && (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+                ⚠️ Sandbox aktif — transaksi tidak nyata
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* ── Meta Pixel & CAPI ──────────────────────────── */}
       <section className="space-y-4">
         <SectionTitle>📊 Meta Pixel &amp; CAPI</SectionTitle>

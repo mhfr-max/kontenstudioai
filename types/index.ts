@@ -45,6 +45,7 @@ export interface IConfig {
   meta_test_event_code: string
   brevo_from_name: string
   brevo_from_email: string
+  pakasir_sandbox: string
 }
 
 export interface IPakasirWebhookPayload {

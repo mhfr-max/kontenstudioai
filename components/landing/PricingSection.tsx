@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
+import { useState, useEffect, useRef } from 'react'
 import Button from '@/components/ui/Button'
 import { formatRupiah } from '@/lib/utils'
 import { trackPixelEvent, getMetaBrowserContext } from '@/lib/pixel'
@@ -21,9 +20,9 @@ const checklist = [
   'Image to Prompt',
   'Video to Prompt',
   'Text to Voice',
-  'Update fitur gratis termasuk UGC (coming soon)',
+  'Update fitur gratis + UGC (coming soon)',
   'Akses selamanya tanpa batas',
-  'Akses langsung setelah bayar via email',
+  'Akses aktif langsung via email',
 ]
 
 export default function PricingSection({
@@ -36,24 +35,14 @@ export default function PricingSection({
   const displayPrice = promoActive ? promoPrice : price
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
+  const [addUpsell, setAddUpsell] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const sectionRef = useRef<HTMLElement>(null)
   const trackedRef = useRef(false)
 
-  // QRIS modal state
-  const [paymentData, setPaymentData] = useState<{
-    invoiceId: string
-    paymentNumber: string
-    totalPayment: number
-    fee: number
-    expiredAt: string
-    paymentMethod: string
-  } | null>(null)
-  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'paid'>('pending')
-  const [timeLeft, setTimeLeft] = useState('')
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const UPSELL_PRICE = 29000
+  const totalPrice = addUpsell ? displayPrice + UPSELL_PRICE : displayPrice
 
   // Payment method selection — shown after form submit
   const [showMethodPicker, setShowMethodPicker] = useState(false)
@@ -94,64 +83,6 @@ export default function PricingSection({
     return () => observer.disconnect()
   }, [displayPrice])
 
-  // Cleanup polling & countdown on unmount
-  useEffect(() => {
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current)
-      if (countdownRef.current) clearInterval(countdownRef.current)
-    }
-  }, [])
-
-  const startPolling = useCallback((invoiceId: string) => {
-    if (pollingRef.current) clearInterval(pollingRef.current)
-    pollingRef.current = setInterval(async () => {
-      try {
-        const res = await fetch('/api/checkout/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ invoice_id: invoiceId }),
-        })
-        const data = await res.json()
-        if (data.status === 'paid') {
-          setPaymentStatus('paid')
-          if (pollingRef.current) clearInterval(pollingRef.current)
-          if (countdownRef.current) clearInterval(countdownRef.current)
-        }
-      } catch {
-        // Ignore polling errors, will retry
-      }
-    }, 3000)
-  }, [])
-
-  const startCountdown = useCallback((expiredAt: string) => {
-    if (countdownRef.current) clearInterval(countdownRef.current)
-    const update = () => {
-      const now = Date.now()
-      const expiry = new Date(expiredAt).getTime()
-      const diff = expiry - now
-      if (diff <= 0) {
-        setTimeLeft('Expired')
-        if (countdownRef.current) clearInterval(countdownRef.current)
-        if (pollingRef.current) clearInterval(pollingRef.current)
-        return
-      }
-      const mins = Math.floor(diff / 60000)
-      const secs = Math.floor((diff % 60000) / 1000)
-      setTimeLeft(`${mins}:${secs.toString().padStart(2, '0')}`)
-    }
-    update()
-    countdownRef.current = setInterval(update, 1000)
-  }, [])
-
-  const closeModal = () => {
-    setPaymentData(null)
-    setPaymentStatus('pending')
-    setShowMethodPicker(false)
-    setTimeLeft('')
-    if (pollingRef.current) clearInterval(pollingRef.current)
-    if (countdownRef.current) clearInterval(countdownRef.current)
-  }
-
   const handleBuy = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -168,13 +99,13 @@ export default function PricingSection({
   }
 
   const paymentMethods = [
-    { id: 'qris', label: 'QRIS', desc: 'GoPay, OVO, DANA, ShopeePay, dll', icon: '📱' },
-    { id: 'bri_va', label: 'BRI Virtual Account', desc: 'Transfer via BRI', icon: '🏦' },
-    { id: 'bni_va', label: 'BNI Virtual Account', desc: 'Transfer via BNI', icon: '🏦' },
-    { id: 'cimb_niaga_va', label: 'CIMB Niaga VA', desc: 'Transfer via CIMB Niaga', icon: '🏦' },
-    { id: 'permata_va', label: 'Permata VA', desc: 'Transfer via Permata', icon: '🏦' },
-    { id: 'maybank_va', label: 'Maybank VA', desc: 'Transfer via Maybank', icon: '🏦' },
-    { id: 'bri_va' as const, label: 'ATM Bersama', desc: 'Transfer via ATM Bersama', icon: '🏧' },
+    { id: 'qris',         label: 'QRIS',              desc: 'GoPay, OVO, DANA, ShopeePay, dll', logo: '/images/payment/qris.png',    fallback: '📱' },
+    { id: 'bri_va',      label: 'BRI Virtual Account', desc: 'Transfer via BRI',               logo: '/images/payment/bri.png',     fallback: '🏦' },
+    { id: 'bni_va',      label: 'BNI Virtual Account', desc: 'Transfer via BNI',               logo: '/images/payment/bni.png',     fallback: '🏦' },
+    { id: 'cimb_niaga_va', label: 'CIMB Niaga VA',   desc: 'Transfer via CIMB Niaga',          logo: '/images/payment/cimb.png',    fallback: '🏦' },
+    { id: 'permata_va',  label: 'Permata VA',          desc: 'Transfer via Permata',            logo: '/images/payment/permata.png', fallback: '🏦' },
+    { id: 'maybank_va',  label: 'Maybank VA',          desc: 'Transfer via Maybank',            logo: '/images/payment/maybank.png', fallback: '🏦' },
+    { id: 'bri_va' as const, label: 'ATM Bersama',   desc: 'Transfer via ATM Bersama',         logo: '/images/payment/atmbersama.png', fallback: '🏧' },
   ] as const
 
   const processCheckout = async (method: string) => {
@@ -192,44 +123,34 @@ export default function PricingSection({
           customerName,
           customerEmail,
           paymentMethod: method,
+          addUpsell,
           fbc,
           fbp,
         }),
       })
       const data = await res.json()
-      if (data.invoice_id && data.qr_string) {
-        setPaymentData({
-          invoiceId: data.invoice_id,
-          paymentNumber: data.qr_string,
-          totalPayment: data.total_payment,
-          fee: data.fee,
-          expiredAt: data.expired_at,
-          paymentMethod: data.payment_method,
-        })
-        setPaymentStatus('pending')
-        startPolling(data.invoice_id)
-        startCountdown(data.expired_at)
+      if (data.invoice_id) {
+        // Redirect to dedicated payment page
+        window.location.href = `/payment/${data.invoice_id}`
       } else {
         setError(data.error || 'Terjadi kesalahan, coba lagi.')
+        setLoading(false)
       }
     } catch {
       setError('Gagal menghubungi server. Coba lagi.')
-    } finally {
       setLoading(false)
     }
   }
 
-  const isQris = paymentData?.paymentMethod === 'qris'
-
   return (
-    <section id="pricing" ref={sectionRef} className="py-14 sm:py-20 bg-zinc-50">
+    <section id="pricing" ref={sectionRef} className="py-10 sm:py-16 bg-zinc-50">
       <div className="max-w-lg mx-auto px-4 sm:px-6">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl sm:text-4xl font-bold text-zinc-900">
+        <div className="text-center mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold text-zinc-900">
             Satu Harga,{' '}
             <span className={c.heading}>Tanpa Biaya Bulanan</span>
           </h2>
-          <p className="mt-4 text-lg text-zinc-600 max-w-md mx-auto">
+          <p className="mt-2 text-base text-zinc-600 max-w-md mx-auto">
             Semua tools utama dalam satu akses. Bayar sekali, pakai selamanya.
           </p>
         </div>
@@ -242,81 +163,61 @@ export default function PricingSection({
           </div>
         )}
 
-        {/* Value anchor */}
-        <div className="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 mb-6">
-          <p className="text-sm font-semibold text-zinc-900 mb-4">
-            Lebih hemat dibanding beli atau bikin manual:
+        {/* Value anchor — compact inline */}
+        <div className={`${c.anchorBg} rounded-2xl border border-purple-100 px-4 py-3 mb-5 flex items-center justify-between gap-3`}>
+          <p className="text-sm text-zinc-600">
+            Nilai tools: <span className="line-through text-zinc-400">Rp597.000</span>
           </p>
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-zinc-600">AI Photo Tool</span>
-              <span className="text-zinc-400 line-through">Rp299.000</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-zinc-600">Script Generator</span>
-              <span className="text-zinc-400 line-through">Rp199.000</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-zinc-600">Caption Generator</span>
-              <span className="text-zinc-400 line-through">Rp99.000</span>
-            </div>
-            <div className="border-t border-zinc-100 pt-2.5 flex items-center justify-between">
-              <span className="text-sm text-zinc-500">Total nilai</span>
-              <span className="text-sm text-zinc-400 line-through">Rp597.000</span>
-            </div>
-          </div>
-          <div className={`mt-4 ${c.anchorBg} rounded-xl px-4 py-3 text-center`}>
-            <p className={`${c.anchorText} font-bold text-lg`}>
-              Hari ini cukup {formatRupiah(displayPrice)}
-            </p>
-          </div>
+          <p className={`${c.anchorText} font-bold text-base shrink-0`}>
+            Hari ini {formatRupiah(displayPrice)}
+          </p>
         </div>
 
         <div className="bg-white rounded-3xl shadow-xl border border-zinc-200 overflow-hidden">
           {/* Header */}
-          <div className={`bg-gradient-to-r ${c.headerGradient} px-8 py-6 text-center`}>
-            <p className={`${c.headerSubtle} text-sm font-medium`}>{productName}</p>
-            <div className="mt-3 flex items-center justify-center gap-3">
+          <div className={`bg-gradient-to-r ${c.headerGradient} px-6 py-4 text-center`}>
+            <p className={`${c.headerSubtle} text-xs font-medium`}>{productName}</p>
+            <div className="mt-1.5 flex items-center justify-center gap-3">
               {promoActive && (
-                <span className={`text-xl ${c.headerStrike} line-through`}>
+                <span className={`text-lg ${c.headerStrike} line-through`}>
                   {formatRupiah(price)}
                 </span>
               )}
-              <span className="text-4xl sm:text-5xl font-extrabold text-white">
+              <span className="text-3xl sm:text-4xl font-extrabold text-white">
                 {formatRupiah(displayPrice)}
               </span>
             </div>
-            <p className={`mt-2 ${c.headerSecondary} text-sm`}>Sekali bayar · Tanpa langganan</p>
+            <p className={`mt-1 ${c.headerSecondary} text-xs`}>Sekali bayar · Tanpa langganan</p>
           </div>
 
           {/* Benefits */}
-          <div className="px-6 sm:px-8 py-8">
-            <ul className="space-y-4">
+          <div className="px-5 sm:px-6 py-5">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               {checklist.map((item) => (
-                <li key={item} className="flex items-start gap-3">
-                  <svg className="w-5 h-5 text-green-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <li key={item} className="flex items-start gap-1.5">
+                  <svg className="w-4 h-4 text-green-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                   </svg>
-                  <span className="text-zinc-700">{item}</span>
+                  <span className="text-xs text-zinc-700 leading-snug">{item}</span>
                 </li>
               ))}
             </ul>
 
-            {/* Garansi / Risk Reversal */}
-            <div className="mt-6 bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">
-              <svg className="w-6 h-6 text-green-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            {/* Garansi / Risk Reversal — compact */}
+            <div className="mt-4 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 flex items-center gap-2.5">
+              <svg className="w-5 h-5 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
               </svg>
               <div>
-                <p className="text-sm font-semibold text-green-800">Garansi Pendampingan Penuh</p>
-                <p className="text-xs text-green-700 mt-1">
-                  Stuck atau bingung? Tim kami bantu langsung via Telegram sampai kamu berhasil generate konten sendiri. Bukan cuma tools — kamu dapat support personal tanpa batas.
+                <p className="text-xs font-semibold text-green-800">Garansi Pendampingan Penuh</p>
+                <p className="text-[11px] text-green-700 leading-snug">
+                  Stuck? Tim kami bantu via Telegram sampai kamu berhasil. Support personal tanpa batas.
                 </p>
               </div>
             </div>
 
             {/* Inline Checkout Form */}
-            <div className="mt-8 border-t border-zinc-100 pt-6">
+            <div id="checkout-form" className="mt-8 border-t border-zinc-100 pt-6">
               <p className="text-sm font-semibold text-zinc-900 mb-4">Isi data untuk checkout:</p>
 
               {error && (
@@ -327,6 +228,7 @@ export default function PricingSection({
 
               <form onSubmit={handleBuy} className="space-y-3">
                 <input
+                  id="checkout-name"
                   type="text"
                   required
                   value={customerName}
@@ -342,14 +244,56 @@ export default function PricingSection({
                   className={`w-full px-4 py-2.5 rounded-lg border border-zinc-300 text-zinc-900 focus:outline-none focus:ring-2 ${c.focusRing} focus:border-transparent text-sm`}
                   placeholder="Email aktif kamu"
                 />
+
+                {/* Order Bump: Hak Jual Kembali */}
+                <label className={`flex items-start gap-3 cursor-pointer rounded-xl border-2 p-3.5 transition-colors ${
+                  addUpsell
+                    ? 'border-amber-400 bg-amber-50'
+                    : 'border-zinc-200 bg-zinc-50 hover:border-zinc-300'
+                }`}>
+                  <input
+                    type="checkbox"
+                    checked={addUpsell}
+                    onChange={(e) => setAddUpsell(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-500 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-bold text-zinc-900">+ Tambahkan Hak Jual Kembali</span>
+                      <span className="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full">+Rp 29.000</span>
+                    </div>
+                    <p className="text-xs text-zinc-500 mt-0.5 leading-snug">
+                      Jual ulang akses ke pembeli kamu sendiri &amp; kantongi 100% hasilnya. Tanpa bagi hasil.
+                    </p>
+                  </div>
+                </label>
+
+                {/* Price breakdown if upsell active */}
+                {addUpsell && (
+                  <div className="bg-white border border-zinc-200 rounded-xl px-4 py-3 text-xs space-y-1.5">
+                    <div className="flex justify-between text-zinc-500">
+                      <span>KontenStudioAI (semua tools)</span>
+                      <span>{formatRupiah(displayPrice)}</span>
+                    </div>
+                    <div className="flex justify-between text-zinc-500">
+                      <span>Hak Jual Kembali</span>
+                      <span>{formatRupiah(UPSELL_PRICE)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-zinc-900 border-t border-zinc-100 pt-1.5">
+                      <span>Total</span>
+                      <span>{formatRupiah(totalPrice)}</span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Trust badges above button */}
                 <div className="flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 mb-2">
                   <svg className="w-3.5 h-3.5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-                  <span>Pembayaran terenkripsi & aman</span>
+                  <span>Pembayaran terenkripsi &amp; aman</span>
                 </div>
 
                 <Button type="submit" size="lg" className={`w-full ${c.buttonBg}`} disabled={loading}>
-                  {loading ? 'Memproses...' : `Beli Sekarang — ${formatRupiah(displayPrice)}`}
+                  {loading ? 'Memproses...' : `Beli Sekarang — ${formatRupiah(totalPrice)}`}
                 </Button>
               </form>
             </div>
@@ -357,9 +301,9 @@ export default function PricingSection({
             {/* Payment methods */}
             <div className="mt-5 space-y-3 text-center">
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {['BCA', 'Mandiri', 'BRI', 'BNI', 'GoPay', 'OVO', 'DANA', 'QRIS'].map((method) => (
-                  <span key={method} className="inline-flex items-center px-2.5 py-1 bg-zinc-100 border border-zinc-200 rounded-md text-[10px] font-semibold text-zinc-600">
-                    {method}
+                {['BCA', 'Mandiri', 'BRI', 'BNI', 'GoPay', 'OVO', 'DANA', 'QRIS'].map((label) => (
+                  <span key={label} className="inline-flex items-center justify-center h-8 px-3 bg-white border border-zinc-200 rounded-md text-[10px] font-semibold text-zinc-600">
+                    {label}
                   </span>
                 ))}
               </div>
@@ -397,7 +341,20 @@ export default function PricingSection({
                   disabled={loading}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 transition-colors text-left disabled:opacity-50"
                 >
-                  <span className="text-xl">{m.icon}</span>
+                  <span className="w-10 h-10 flex items-center justify-center shrink-0">
+                    <img
+                      src={m.logo}
+                      alt={m.label}
+                      className="w-10 h-10 object-contain"
+                      onError={(e) => {
+                        const el = e.currentTarget
+                        el.style.display = 'none'
+                        const fb = el.nextElementSibling as HTMLElement | null
+                        if (fb) fb.style.display = 'inline'
+                      }}
+                    />
+                    <span className="text-xl hidden">{m.fallback}</span>
+                  </span>
                   <div>
                     <p className="text-sm font-semibold text-zinc-900">{m.label}</p>
                     <p className="text-[11px] text-zinc-500">{m.desc}</p>
@@ -405,136 +362,6 @@ export default function PricingSection({
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Payment Detail Modal (QRIS / VA) */}
-      {paymentData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={paymentStatus === 'paid' ? closeModal : undefined} />
-
-          <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
-            {paymentStatus === 'paid' ? (
-              <div className="p-8 text-center">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-bold text-zinc-900">Pembayaran Berhasil!</h3>
-                <p className="mt-2 text-sm text-zinc-600">
-                  Terima kasih! Link akses akan dikirim ke email <strong>{customerEmail}</strong> dalam beberapa menit.
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">Cek juga folder spam/promosi jika belum muncul.</p>
-                <button onClick={closeModal} className="mt-6 w-full py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl transition-colors">
-                  Tutup
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className={`sticky top-0 z-10 bg-gradient-to-r ${c.headerGradient} px-5 py-3.5 flex items-center justify-between rounded-t-3xl`}>
-                  <div>
-                    <p className="text-white font-semibold text-sm">
-                      {isQris ? 'Scan QRIS untuk Bayar' : 'Transfer Virtual Account'}
-                    </p>
-                    <p className="text-white/70 text-[11px] mt-0.5">Order: {paymentData.invoiceId}</p>
-                  </div>
-                  <button onClick={closeModal} className="text-white/70 hover:text-white transition-colors p-1" aria-label="Tutup">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-
-                <div className="p-5">
-                  {isQris ? (
-                    /* QRIS — show QR code */
-                    <div className="bg-white border-2 border-zinc-100 rounded-2xl p-3 flex justify-center">
-                      <QRCodeSVG
-                        value={paymentData.paymentNumber}
-                        size={180}
-                        level="M"
-                        includeMargin={false}
-                        className="w-full max-w-[180px] h-auto"
-                      />
-                    </div>
-                  ) : (
-                    /* VA — show virtual account number */
-                    <div className="bg-zinc-50 border-2 border-zinc-100 rounded-2xl p-4 text-center">
-                      <p className="text-xs text-zinc-500 mb-1">Nomor Virtual Account</p>
-                      <div className="flex items-center justify-center gap-2">
-                        <p className="text-2xl font-bold text-zinc-900 tracking-wider font-mono">
-                          {paymentData.paymentNumber}
-                        </p>
-                        <button
-                          onClick={() => navigator.clipboard.writeText(paymentData.paymentNumber)}
-                          className="text-zinc-400 hover:text-zinc-700 transition-colors p-1"
-                          title="Salin nomor VA"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
-                          </svg>
-                        </button>
-                      </div>
-                      <p className="text-xs text-zinc-500 mt-2 capitalize">
-                        {paymentData.paymentMethod.replace(/_/g, ' ')}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Payment details */}
-                  <div className="mt-3.5 space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-zinc-500">Harga produk</span>
-                      <span className="text-zinc-700">{formatRupiah(paymentData.totalPayment - paymentData.fee)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-zinc-500">Biaya admin</span>
-                      <span className="text-zinc-700">{formatRupiah(paymentData.fee)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm font-bold border-t border-zinc-100 pt-1.5">
-                      <span className="text-zinc-900">Total Bayar</span>
-                      <span className="text-zinc-900">{formatRupiah(paymentData.totalPayment)}</span>
-                    </div>
-                  </div>
-
-                  {/* Countdown */}
-                  <div className="mt-3.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 flex items-center justify-between">
-                    <span className="text-xs text-amber-700">Selesaikan pembayaran dalam</span>
-                    <span className={`text-sm font-bold ${timeLeft === 'Expired' ? 'text-red-600' : 'text-amber-800'}`}>
-                      {timeLeft}
-                    </span>
-                  </div>
-
-                  {/* Status indicator */}
-                  <div className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-400">
-                    <div className="w-2 h-2 bg-amber-400 rounded-full animate-pulse" />
-                    <span>Menunggu pembayaran...</span>
-                  </div>
-
-                  {/* Instructions */}
-                  <div className="mt-3 bg-zinc-50 rounded-xl p-3">
-                    <p className="text-[11px] font-semibold text-zinc-600 mb-1">Cara bayar:</p>
-                    {isQris ? (
-                      <ol className="text-[11px] text-zinc-500 space-y-0.5 list-decimal list-inside">
-                        <li>Buka aplikasi e-wallet atau m-banking</li>
-                        <li>Pilih menu Scan QR / QRIS</li>
-                        <li>Scan QR code di atas</li>
-                        <li>Konfirmasi pembayaran</li>
-                      </ol>
-                    ) : (
-                      <ol className="text-[11px] text-zinc-500 space-y-0.5 list-decimal list-inside">
-                        <li>Buka aplikasi m-banking atau ATM</li>
-                        <li>Pilih menu Transfer ke Virtual Account</li>
-                        <li>Masukkan nomor VA di atas</li>
-                        <li>Pastikan nominal sesuai, lalu konfirmasi</li>
-                      </ol>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
           </div>
         </div>
       )}

@@ -8,7 +8,11 @@ import { trackPixelEvent } from '@/lib/pixel'
 export default function HeroSection() {
   const scrollToPricing = () => {
     trackPixelEvent('AddToCart', { contentName: 'KontenStudioAI', currency: 'IDR' })
-    document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+    const formEl = document.getElementById('checkout-form')
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth' })
+      setTimeout(() => document.getElementById('checkout-name')?.focus(), 600)
+    }
   }
 
   const scrollToResults = () => {

@@ -20,6 +20,7 @@ const settingsSchema = z.object({
   meta_test_event_code: z.string().max(50).optional(),
   brevo_from_name: z.string().max(100).optional(),
   brevo_from_email: z.union([z.string().email().max(255), z.literal('')]).optional(),
+  pakasir_sandbox: z.enum(['true', 'false']).optional(),
 })
 
 export async function PUT(request: NextRequest) {
@@ -54,6 +55,7 @@ export async function PUT(request: NextRequest) {
     { key: 'meta_test_event_code', value: config.meta_test_event_code },
     { key: 'brevo_from_name', value: config.brevo_from_name },
     { key: 'brevo_from_email', value: config.brevo_from_email },
+    { key: 'pakasir_sandbox', value: config.pakasir_sandbox },
   ]
 
   for (const { key, value } of updates) {

@@ -25,15 +25,21 @@ export default function StickyMobileCta({
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const scrollToPricing = () => {
-    document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToCheckoutForm = () => {
+    const formEl = document.getElementById('checkout-form')
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth' })
+      setTimeout(() => {
+        document.getElementById('checkout-name')?.focus()
+      }, 600)
+    }
   }
 
   if (!visible) return null
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 sm:hidden bg-white/95 backdrop-blur-sm border-t border-zinc-200 px-4 py-3 safe-bottom">
-      <Button size="md" className={`w-full ${buttonClassName ?? ''}`} onClick={scrollToPricing}>
+      <Button size="md" className={`w-full ${buttonClassName ?? ''}`} onClick={scrollToCheckoutForm}>
         {ctaText}
       </Button>
       <p className="text-[10px] text-center text-red-500 font-medium mt-1">{subText}</p>

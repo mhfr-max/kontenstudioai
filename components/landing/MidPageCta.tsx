@@ -4,7 +4,11 @@ import Button from '@/components/ui/Button'
 
 export default function MidPageCta() {
   const scrollToPricing = () => {
-    document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+    const formEl = document.getElementById('checkout-form')
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth' })
+      setTimeout(() => document.getElementById('checkout-name')?.focus(), 600)
+    }
   }
 
   return (

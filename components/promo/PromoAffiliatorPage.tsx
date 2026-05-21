@@ -18,16 +18,14 @@ import {
   Video,
   Volume2,
   Zap,
-  Lightbulb,
-  Wrench,
   Users,
-  SendHorizonal,
   Tag,
   MessageCircle,
   Wallet,
   Infinity,
   RefreshCw,
   Sparkles,
+  Clapperboard,
 } from 'lucide-react'
 
 interface PromoAffiliatorPageProps {
@@ -418,78 +416,54 @@ export default function PromoAffiliatorPage({
           </div>
         </section>
 
-        {/* BONUS: Telegram Community
+        {/* ═══════════════════════════════════════════════
+            BONUS — Telegram + Leonardo AI
         ═══════════════════════════════════════════════ */}
-        <section className="py-7 sm:py-10 bg-gradient-to-b from-purple-50 to-white">
+        <section className="py-7 sm:py-10 bg-zinc-50">
           <div className="max-w-xl mx-auto px-5 sm:px-6">
-            <div className="text-center mb-5">
-              <span className="inline-flex items-center gap-1.5 bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full mb-3">
-                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-                BONUS EKSKLUSIF
+            <div className="text-center mb-4">
+              <span className="inline-flex items-center gap-1.5 bg-purple-100 text-purple-700 text-xs font-bold px-3 py-1 rounded-full mb-2">
+                🎁 2 Bonus Eksklusif — Sudah Termasuk
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-zinc-900">
-                Gabung <span className="text-purple-600">Komunitas Affiliator</span> di Telegram
+              <h2 className="text-lg sm:text-xl font-bold text-zinc-900">
+                Bukan cuma tools. Kamu juga dapat ini:
               </h2>
-              <p className="text-sm text-zinc-500 mt-1 max-w-md mx-auto">
-                Bukan cuma tools, kamu juga dapat akses ke grup eksklusif yang nggak bisa dibeli terpisah.
-              </p>
             </div>
 
-            <div className="bg-white rounded-2xl border-2 border-purple-200 p-5 sm:p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-[#2AABEE] rounded-xl flex items-center justify-center text-white shrink-0">
-                  <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+            <div className="space-y-3">
+              {/* Bonus 1: Telegram */}
+              <div className="bg-white rounded-xl border border-zinc-200 p-4 flex items-start gap-3">
+                <div className="w-10 h-10 bg-[#2AABEE] rounded-xl flex items-center justify-center text-white shrink-0">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-zinc-900">Grup Telegram KontenStudioAI</p>
-                  <p className="text-[11px] text-zinc-500">Khusus member. Langsung aktif setelah pembelian.</p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-zinc-900">Grup Komunitas Affiliator (Telegram)</p>
+                    <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">GRATIS</span>
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-0.5 leading-snug">Tips produk winning, support cepat, networking sesama affiliator & early access produk baru. Link dikirim via email.</p>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {[
-                  {
-                    icon: <Lightbulb className="w-4.5 h-4.5" />,
-                    title: 'Sharing strategi & tips affiliasi',
-                    desc: 'Tips produk winning, strategi konten, cara scale: semua dishare di grup oleh sesama affiliator.',
-                  },
-                  {
-                    icon: <Wrench className="w-4.5 h-4.5" />,
-                    title: 'Support langsung & cepat',
-                    desc: 'Kendala teknis? Tanya langsung di grup, dapat jawaban cepat dari tim & sesama member.',
-                  },
-                  {
-                    icon: <Users className="w-4.5 h-4.5" />,
-                    title: 'Networking & early access',
-                    desc: 'Kolaborasi, sharing supplier, tukar insight + akses early bird setiap produk baru.',
-                  },
-                ].map((item) => (
-                  <div key={item.title} className="flex items-start gap-3 p-3 bg-zinc-50 rounded-xl">
-                    <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">{item.icon}</div>
-                    <div>
-                      <p className="text-sm font-bold text-zinc-800">{item.title}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5 leading-snug">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-zinc-200">
-                <div className="flex items-center justify-between bg-purple-50 rounded-xl p-3">
-                  <div>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Nilai akses komunitas</p>
-                    <p className="text-lg font-extrabold text-zinc-400 line-through">Rp 500.000+</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-green-600 uppercase font-bold tracking-wider">Untuk member</p>
-                    <p className="text-lg font-extrabold text-green-600">GRATIS</p>
-                  </div>
+              {/* Bonus 2: Leonardo AI */}
+              <div className="bg-white rounded-xl border border-amber-200 p-4 flex items-start gap-3">
+                <div className="w-10 h-10 bg-amber-400 rounded-xl flex items-center justify-center text-zinc-900 shrink-0">
+                  <Clapperboard className="w-5 h-5" />
                 </div>
-                <p className="text-[11px] text-zinc-400 mt-2 text-center">Otomatis dapat akses setelah pembelian. Link dikirim via email.</p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-zinc-900">Cara Generate Video Unlimited di Leonardo AI</p>
+                    <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">GRATIS</span>
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-0.5 leading-snug">Panduan eksklusif cara dapat token Leonardo AI tiap hari tanpa bayar — combine dengan Video to Prompt untuk video produk unlimited. Panduan dikirim via email.</p>
+                </div>
               </div>
             </div>
+
+            <p className="text-[11px] text-zinc-400 mt-3 text-center">Kedua bonus aktif otomatis setelah pembelian dikonfirmasi.</p>
           </div>
         </section>
+
         <section className="py-7 sm:py-10 bg-zinc-50">
           <div className="max-w-xl mx-auto px-5 sm:px-6">
             <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 text-center mb-2">

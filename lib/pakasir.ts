@@ -37,25 +37,38 @@ export function verifyWebhookSecret(provided: string): boolean {
 
 // Membuat transaksi via Pakasir API (opsional, untuk mendapatkan QR string / VA number)
 // Docs: https://pakasir.com/p/docs — Bagian C
+// Sandbox: gunakan PAKASIR_SANDBOX_MERCHANT_ID + PAKASIR_SANDBOX_API_KEY di .env
 export async function createPakasirTransaction({
   orderId,
   amount,
   method = 'qris',
+  sandbox = false,
 }: {
   orderId: string
   amount: number
   method?: string
+  sandbox?: boolean
 }) {
+  const baseUrl = sandbox
+    ? 'https://sandbox.pakasir.com'
+    : 'https://app.pakasir.com'
+  const merchantId = sandbox
+    ? (process.env.PAKASIR_SANDBOX_MERCHANT_ID ?? process.env.PAKASIR_MERCHANT_ID!)
+    : process.env.PAKASIR_MERCHANT_ID!
+  const apiKey = sandbox
+    ? (process.env.PAKASIR_SANDBOX_API_KEY ?? process.env.PAKASIR_API_KEY!)
+    : process.env.PAKASIR_API_KEY!
+
   const response = await fetch(
-    `https://app.pakasir.com/api/transactioncreate/${encodeURIComponent(method)}`,
+    `${baseUrl}/api/transactioncreate/${encodeURIComponent(method)}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        project: process.env.PAKASIR_MERCHANT_ID,
+        project: merchantId,
         order_id: orderId,
         amount,
-        api_key: process.env.PAKASIR_API_KEY,
+        api_key: apiKey,
       }),
     }
   )

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
 
     const { data: order, error } = await supabase
       .from('orders')
-      .select('status')
+      .select('status, access_token')
       .eq('invoice_id', invoice_id)
       .single()
 
@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    return NextResponse.json({ status: order.status })
+    return NextResponse.json({
+      status: order.status,
+      ...(order.status === 'paid' && order.access_token ? { access_token: order.access_token } : {}),
+    })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

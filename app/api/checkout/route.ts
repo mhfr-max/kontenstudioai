@@ -11,11 +11,14 @@ const ALLOWED_METHODS = [
   'atm_bersama_va', 'artha_graha_va',
 ] as const
 
+const UPSELL_HJK_PRICE = 29000
+
 const checkoutSchema = z.object({
   customerName: z.string().min(2).max(100).trim(),
   customerEmail: z.string().email().max(255).trim().toLowerCase(),
   customerPhone: z.string().max(20).optional(),
   paymentMethod: z.enum(ALLOWED_METHODS).default('qris'),
+  addUpsell: z.boolean().optional().default(false),
   // Meta browser context — persisted to Redis so Purchase CAPI can include fbc/fbp
   fbc: z.string().max(200).optional(),
   fbp: z.string().max(200).optional(),
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { customerName, customerEmail, customerPhone, paymentMethod, fbc, fbp } = parsed.data
+    const { customerName, customerEmail, customerPhone, paymentMethod, addUpsell, fbc, fbp } = parsed.data
 
     // Rate limiting per IP: max 10 checkout per menit
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
@@ -55,7 +58,7 @@ export async function POST(request: NextRequest) {
     const { data: configRows } = await supabase
       .from('config')
       .select('key, value')
-      .in('key', ['product_price', 'promo_active', 'promo_price', 'product_name'])
+      .in('key', ['product_price', 'promo_active', 'promo_price', 'product_name', 'pakasir_sandbox'])
 
     const config: Record<string, string> = {}
     for (const row of configRows ?? []) {
@@ -63,9 +66,11 @@ export async function POST(request: NextRequest) {
     }
 
     const promoActive = config.promo_active === 'true'
-    const finalPrice = promoActive
+    const basePrice = promoActive
       ? Number(config.promo_price ?? '149000')
       : Number(config.product_price ?? '149000')
+    const finalPrice = addUpsell ? basePrice + UPSELL_HJK_PRICE : basePrice
+    const pakasirSandbox = config.pakasir_sandbox === 'true'
 
     // Buat external ID unik
     const externalId = `KSA-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
@@ -75,6 +80,7 @@ export async function POST(request: NextRequest) {
       orderId: externalId,
       amount: finalPrice,
       method: paymentMethod,
+      sandbox: pakasirSandbox,
     })
 
     const { payment } = pakasirResult
@@ -92,29 +98,49 @@ export async function POST(request: NextRequest) {
 
     // Persist Meta browser context so the Purchase CAPI event (triggered by webhook)
     // can include fbc/fbp even though the webhook fires from Pakasir's server.
-    if (fbc || fbp) {
-      try {
-        const redis = getRedis()
-        await redis.set(
-          `meta_ctx:${externalId}`,
+    // Also persist payment details for the dedicated payment page.
+    try {
+      const redis = getRedis()
+      const promises: Promise<unknown>[] = []
+
+      // Payment data for /payment/[invoiceId] page
+      promises.push(
+        redis.set(
+          `payment:${externalId}`,
           JSON.stringify({
-            fbc: fbc ?? null,
-            fbp: fbp ?? null,
-            userAgent: request.headers.get('user-agent') ?? '',
+            paymentNumber: payment.payment_number,
+            totalPayment: payment.total_payment,
+            fee: payment.fee,
+            expiredAt: payment.expired_at,
+            paymentMethod: payment.payment_method,
+            upsellHjk: addUpsell === true,
+            basePrice,
           }),
           { ex: 86400 } // 24h TTL
         )
-      } catch (redisErr) {
-        console.warn('Failed to persist Meta context to Redis:', redisErr)
+      )
+
+      if (fbc || fbp) {
+        promises.push(
+          redis.set(
+            `meta_ctx:${externalId}`,
+            JSON.stringify({
+              fbc: fbc ?? null,
+              fbp: fbp ?? null,
+              userAgent: request.headers.get('user-agent') ?? '',
+            }),
+            { ex: 86400 }
+          )
+        )
       }
+
+      await Promise.all(promises)
+    } catch (redisErr) {
+      console.warn('Failed to persist data to Redis:', redisErr)
     }
 
     return NextResponse.json({
       invoice_id: externalId,
-      qr_string: payment.payment_number,
-      total_payment: payment.total_payment,
-      fee: payment.fee,
-      expired_at: payment.expired_at,
       payment_method: payment.payment_method,
     })
   } catch (error) {

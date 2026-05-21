@@ -20,6 +20,7 @@ async function getConfig(): Promise<IConfig> {
     meta_test_event_code: process.env.META_TEST_EVENT_CODE ?? '',
     brevo_from_name: process.env.BREVO_FROM_NAME ?? '',
     brevo_from_email: process.env.BREVO_FROM_EMAIL ?? '',
+    pakasir_sandbox: 'false',
   }
 
   if (!data) return defaults

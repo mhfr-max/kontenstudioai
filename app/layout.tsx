@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist } from 'next/font/google'
 import { getConfigValue } from '@/lib/config'
 import MetaPixel from '@/components/MetaPixel'
+import MicrosoftClarity from '@/components/MicrosoftClarity'
 import './globals.css'
 
 const geistSans = Geist({
@@ -36,6 +37,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const pixelId = await getConfigValue('meta_pixel_id', process.env.NEXT_PUBLIC_META_PIXEL_ID)
+  const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID
 
   return (
     <html lang="id" className={`${geistSans.variable} h-full antialiased`}>
@@ -43,6 +45,7 @@ export default async function RootLayout({
         {children}
 
         {pixelId && <MetaPixel pixelId={pixelId} />}
+        {clarityId && <MicrosoftClarity clarityId={clarityId} />}
       </body>
     </html>
   )

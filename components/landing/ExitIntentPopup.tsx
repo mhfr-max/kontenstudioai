@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import Button from '@/components/ui/Button'
 
 interface ExitIntentPopupProps {
@@ -8,6 +8,8 @@ interface ExitIntentPopupProps {
   body?: string
   urgency?: string
   ctaText?: string
+  /** Override the CTA action (e.g. open checkout modal). Defaults to scrolling to #pricing. */
+  onCta?: () => void
 }
 
 export default function ExitIntentPopup({
@@ -15,43 +17,70 @@ export default function ExitIntentPopup({
   body = 'Kamu hampir kehilangan akses ke <strong>6 AI tools</strong> yang bisa menghemat waktu bikin konten setiap hari.',
   urgency = 'Harga spesial ini bisa naik kapan saja',
   ctaText = 'Lihat Penawaran Spesial',
+  onCta,
 }: ExitIntentPopupProps) {
   const [show, setShow] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const maxScrollRef = useRef(0)
+  const lastScrollYRef = useRef(0)
 
+  const trigger = useCallback(() => {
+    if (!dismissed) setShow(true)
+  }, [dismissed])
+
+  // Desktop: mouse leaves viewport through the top
   const handleMouseLeave = useCallback(
     (e: MouseEvent) => {
-      if (e.clientY <= 0 && !dismissed && !show) {
-        setShow(true)
-      }
+      if (e.clientY <= 0 && !dismissed && !show) trigger()
     },
-    [dismissed, show]
+    [dismissed, show, trigger]
   )
 
-  useEffect(() => {
-    // Only on desktop — mobile doesn't have mouse leave
-    if (window.innerWidth < 640) return
+  // Mobile: user scrolls back up after reaching 60%+ of page depth
+  const handleScroll = useCallback(() => {
+    const scrollY = window.scrollY
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight
+    const pct = docHeight > 0 ? scrollY / docHeight : 0
 
-    // Delay adding the listener so it doesn't trigger immediately
+    if (pct > maxScrollRef.current) maxScrollRef.current = pct
+
+    const scrolledUp = scrollY < lastScrollYRef.current - 80
+    if (maxScrollRef.current > 0.6 && scrolledUp && !dismissed && !show) trigger()
+
+    lastScrollYRef.current = scrollY
+  }, [dismissed, show, trigger])
+
+  useEffect(() => {
+    const isMobile = window.innerWidth < 640
+
     const timeout = setTimeout(() => {
-      document.addEventListener('mouseleave', handleMouseLeave)
+      if (!isMobile) {
+        document.addEventListener('mouseleave', handleMouseLeave)
+      } else {
+        window.addEventListener('scroll', handleScroll, { passive: true })
+      }
     }, 5000)
 
     return () => {
       clearTimeout(timeout)
       document.removeEventListener('mouseleave', handleMouseLeave)
+      window.removeEventListener('scroll', handleScroll)
     }
-  }, [handleMouseLeave])
+  }, [handleMouseLeave, handleScroll])
 
   const handleDismiss = () => {
     setShow(false)
     setDismissed(true)
   }
 
-  const scrollToPricing = () => {
+  const handleCta = () => {
     setShow(false)
     setDismissed(true)
-    document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+    if (onCta) {
+      onCta()
+    } else {
+      document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+    }
   }
 
   if (!show) return null
@@ -77,7 +106,7 @@ export default function ExitIntentPopup({
         <p className="text-sm text-red-600 font-semibold mb-6">
           {urgency}
         </p>
-        <Button size="lg" className="w-full" onClick={scrollToPricing}>
+        <Button size="lg" className="w-full" onClick={handleCta}>
           {ctaText}
         </Button>
         <button
